@@ -15,12 +15,33 @@ class CustomerService:
             return None, f"Error de red: {e}"
 
     @staticmethod
-    def create(name: str, email: str, phone: str) -> Tuple[Optional[Dict], Optional[str]]:
+    def search_by_dni(dni: str) -> Tuple[Optional[Dict], Optional[str]]:
         try:
-            res = requests.post(f"{API_CUSTOMERS_URL}/", json={"name": name, "email": email, "phone": phone}, timeout=5)
+            res = requests.get(f"{API_CUSTOMERS_URL}/search", params={"dni": dni}, timeout=5)
+            if res.status_code == 200:
+                return res.json(), None
+            return None, res.json().get("detail", "Cliente no encontrado")
+        except requests.exceptions.RequestException as e:
+            return None, f"Error de red: {e}"
+
+    @staticmethod
+    def create(name: str, dni: str, email: str, phone: str) -> Tuple[Optional[Dict], Optional[str]]:
+        try:
+            payload = {"name": name, "dni": dni, "email": email, "phone": phone, "active": True}
+            res = requests.post(f"{API_CUSTOMERS_URL}/", json=payload, timeout=5)
             if res.status_code == 201:
                 return res.json(), None
             return None, res.json().get("detail", "Error creando cliente")
+        except requests.exceptions.RequestException as e:
+            return None, f"Error de red: {e}"
+
+    @staticmethod
+    def update(customer_id: int, data: Dict) -> Tuple[Optional[Dict], Optional[str]]:
+        try:
+            res = requests.put(f"{API_CUSTOMERS_URL}/{customer_id}", json=data, timeout=5)
+            if res.status_code == 200:
+                return res.json(), None
+            return None, res.json().get("detail", "Error actualizando cliente")
         except requests.exceptions.RequestException as e:
             return None, f"Error de red: {e}"
 

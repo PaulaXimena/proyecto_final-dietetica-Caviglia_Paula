@@ -18,6 +18,9 @@ class CustomerView(ctk.CTkFrame):
         self.txt_name = ctk.CTkEntry(self.form_frame, placeholder_text="Nombre completo")
         self.txt_name.pack(padx=20, pady=8, fill="x")
 
+        self.txt_dni = ctk.CTkEntry(self.form_frame, placeholder_text="DNI (solo números)")
+        self.txt_dni.pack(padx=20, pady=8, fill="x")
+
         self.txt_email = ctk.CTkEntry(self.form_frame, placeholder_text="Correo electrónico")
         self.txt_email.pack(padx=20, pady=8, fill="x")
 
@@ -53,25 +56,36 @@ class CustomerView(ctk.CTkFrame):
             card = ctk.CTkFrame(self.scroll, corner_radius=8, fg_color=COLORS["bg_card"])
             card.pack(fill="x", padx=5, pady=5)
 
-            ctk.CTkLabel(card, text=f"#{c['id']} {c['name']} | {c['email']} | {c['phone']}", anchor="w").pack(side="left", padx=15, pady=10, fill="x", expand=True)
-            ctk.CTkButton(card, text="Eliminar", width=70, fg_color=COLORS["danger"], command=lambda cid=c["id"]: self.delete_customer(cid)).pack(side="right", padx=10, pady=8)
+            estado = "Activo" if c["active"] else "Inactivo"
+            color_estado = COLORS["status_ok"] if c["active"] else COLORS["status_err"]
+            ctk.CTkLabel(card, text=f"#{c['id']} {c['name']} | DNI: {c['dni']} | {c['email'] or '-'}", anchor="w").pack(side="left", padx=15, pady=10, fill="x", expand=True)
+            ctk.CTkButton(card, text="Eliminar", width=70, fg_color=COLORS["danger"], command=lambda cid=c["id"]: self.delete_customer(cid)).pack(side="right", padx=(5, 10), pady=8)
+            texto_boton = "Desactivar" if c["active"] else "Activar"
+            ctk.CTkButton(card, text=texto_boton, width=80, fg_color=COLORS["cancel"], command=lambda cust=c: self.toggle_active(cust)).pack(side="right", padx=5, pady=8)
+            ctk.CTkLabel(card, text=estado, text_color=color_estado, width=60).pack(side="right", padx=5)
 
     def save_customer(self):
         name = self.txt_name.get().strip()
+        dni = self.txt_dni.get().strip()
         email = self.txt_email.get().strip()
         phone = self.txt_phone.get().strip()
 
-        if not name:
-            self.status_lbl.configure(text="El nombre es obligatorio", text_color=COLORS["status_err"])
+        if not name or not dni:
+            self.status_lbl.configure(text="El nombre y el DNI son obligatorios", text_color=COLORS["status_err"])
             return
 
-        _, err = CustomerService.create(name, email, phone)
+        if not dni.isdigit() or not (7 <= len(dni) <= 10):
+            self.status_lbl.configure(text="El DNI debe tener entre 7 y 10 números", text_color=COLORS["status_err"])
+            return
+
+        _, err = CustomerService.create(name, dni, email or None, phone or None)
         if err:
             self.status_lbl.configure(text=err, text_color=COLORS["status_err"])
             return
 
         self.status_lbl.configure(text="Cliente creado exitosamente", text_color=COLORS["status_ok"])
         self.txt_name.delete(0, "end")
+        self.txt_dni.delete(0, "end")
         self.txt_email.delete(0, "end")
         self.txt_phone.delete(0, "end")
         self.load_customers()
@@ -81,6 +95,20 @@ class CustomerView(ctk.CTkFrame):
             return
         ok, err = CustomerService.delete(customer_id)
         if not ok:
+            messagebox.showerror("Error", err)
+            return
+        self.load_customers()
+
+    def toggle_active(self, customer: dict):
+        data = {
+            "name": customer["name"],
+            "dni": customer["dni"],
+            "email": customer["email"],
+            "phone": customer["phone"],
+            "active": not customer["active"]
+        }
+        _, err = CustomerService.update(customer["id"], data)
+        if err:
             messagebox.showerror("Error", err)
             return
         self.load_customers()

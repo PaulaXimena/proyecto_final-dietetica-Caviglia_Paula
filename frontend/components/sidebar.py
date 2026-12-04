@@ -6,7 +6,7 @@ class AppSidebar(ctk.CTkFrame):
         super().__init__(master, width=200, corner_radius=0) 
         self.on_navigate = on_navigate 
         self.buttons = {} 
-        title_label = ctk.CTkLabel(self, text="Menú", font=ctk.CTkFont(size=20, weight="bold")) 
+        title_label = ctk.CTkLabel(self, text="🌿 Dietética", font=ctk.CTkFont(size=20, weight="bold"), text_color=COLORS["status_ok"])
         title_label.pack(padx=20, pady=(20, 10)) 
         nav_items = [("Productos", "products"), ("Clientes", "customers"), ("Ventas", "sales")] 
         for text, key in nav_items: 
